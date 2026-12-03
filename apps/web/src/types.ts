@@ -1,0 +1,2 @@
+export type Job = { id: number; title: string; company: string; description: string; location: string; salary: string; source: string; workMode: string; applicationUrl: string; status: string; match?: { matchScore: number; recommendation: string; matchingSkills: string; missingSkills: string; reasoning: string; relevantExperience: string; concerns: string }; resumes?: { id: number; version: number; changes: string; content: string }[] };
+export type Profile = any;

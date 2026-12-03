@@ -1,0 +1,15 @@
+node_modules
+dist
+.env
+*.db
+*.db-journal
+apps/api/generated
+apps/api/storage/*
+!apps/api/storage/.gitkeep
+.DS_Store
+
+.backup
+*.tsbuildinfo
+
+# personal resume files
+my-resume

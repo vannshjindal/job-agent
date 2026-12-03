@@ -1,0 +1,304 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model UserProfile {
+  id                  Int                 @id @default(autoincrement())
+  fullName            String              @default("")
+  email               String              @default("")
+  phone               String              @default("")
+  location            String              @default("")
+  linkedInUrl         String              @default("")
+  professionalSummary String              @default("")
+  careerGoals         String              @default("")
+  currentLearning     String              @default("")
+  noticePeriod        String              @default("")
+  employments         EmploymentHistory[]
+  skills              Skill[]
+  projects            Project[]
+  certifications      Certification[]
+  education           Education[]
+  achievements        Achievement[]
+  preferences         JobPreferences?
+  matches             JobMatch[]
+  resumes             ResumeVersion[]
+  emailDrafts         EmailDraft[]
+  applications        Application[]
+  approvalRequests    ApprovalRequest[]
+  notifications       Notification[]
+  savedJobs           SavedJob[]
+  jobAlerts           JobAlert[]
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+}
+
+model EmploymentHistory {
+  id          Int         @id @default(autoincrement())
+  profileId   Int
+  company     String
+  title       String
+  startDate   String      @default("")
+  endDate     String      @default("")
+  current     Boolean     @default(false)
+  description String      @default("")
+  profile     UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model Skill {
+  id        Int         @id @default(autoincrement())
+  profileId Int
+  name      String
+  category  String      @default("Technical")
+  profile   UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@unique([profileId, name])
+}
+
+model Project {
+  id          Int         @id @default(autoincrement())
+  profileId   Int
+  name        String
+  description String
+  technologies String     @default("")
+  profile     UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model Certification {
+  id        Int         @id @default(autoincrement())
+  profileId Int
+  name      String
+  issuer    String      @default("")
+  date      String      @default("")
+  profile   UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model Education {
+  id          Int         @id @default(autoincrement())
+  profileId   Int
+  institution String
+  degree      String
+  field       String      @default("")
+  dates       String      @default("")
+  profile     UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model Achievement {
+  id          Int         @id @default(autoincrement())
+  profileId   Int
+  description String
+  profile     UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model JobPreferences {
+  id                Int         @id @default(autoincrement())
+  profileId         Int         @unique
+  roles             String      @default("")
+  companies         String      @default("")
+  industries        String      @default("")
+  locations         String      @default("")
+  workModes         String      @default("Remote,Hybrid,Onsite")
+  minimumSalary     Int?
+  desiredSkills     String      @default("")
+  minimumMatchScore Int         @default(60)
+  profile           UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model JobSource {
+  id           Int      @id @default(autoincrement())
+  name         String   @unique
+  enabled      Boolean  @default(true)
+  status       String   @default("MANUAL_ONLY")
+  capabilities String   @default("Manual URL and description import")
+}
+
+model ConnectedAccount {
+  id             Int      @id @default(autoincrement())
+  provider       String   @unique
+  encryptedToken String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Job {
+  id                 Int           @id @default(autoincrement())
+  title              String
+  company            String
+  description        String
+  requiredSkills     String        @default("")
+  preferredSkills    String        @default("")
+  experience         String        @default("")
+  salary             String        @default("")
+  location           String        @default("")
+  workMode           String        @default("")
+  employmentType     String        @default("")
+  recruiterName      String        @default("")
+  recruiterEmail     String        @default("")
+  applicationUrl     String        @default("")
+  source             String        @default("Manual")
+  postedAt           DateTime?
+  normalizedKey      String        @unique
+  contentHash        String
+  status             String        @default("DISCOVERED")
+  discoveredAt       DateTime      @default(now())
+  lastCheckedAt      DateTime      @default(now())
+  matches            JobMatch[]
+  resumes            ResumeVersion[]
+  emailDrafts        EmailDraft[]
+  applications       Application[]
+  approvalRequests   ApprovalRequest[]
+  savedBy            SavedJob[]
+  @@index([status])
+  @@index([company, title])
+}
+
+model JobMatch {
+  id                 Int      @id @default(autoincrement())
+  jobId              Int
+  profileId          Int      @default(1)
+  matchScore         Int
+  recommendation     String
+  matchingSkills     String
+  missingSkills      String
+  relevantExperience String
+  concerns           String
+  reasoning          String
+  resumeKeywords     String
+  analysisHash       String   @unique
+  createdAt          DateTime @default(now())
+  job                Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  profile            UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@unique([jobId, profileId])
+  @@index([profileId, matchScore])
+}
+
+model ResumeVersion {
+  id             Int      @id @default(autoincrement())
+  jobId          Int
+  profileId      Int      @default(1)
+  version        Int
+  content        String
+  changes        String
+  docxPath       String
+  pdfPath        String
+  approvedAt     DateTime?
+  createdAt      DateTime @default(now())
+  job            Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  profile        UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@unique([jobId, profileId, version])
+}
+
+model RecruiterContact {
+  id        Int    @id @default(autoincrement())
+  name      String
+  email     String @default("")
+  linkedIn  String @default("")
+  company   String @default("")
+}
+
+model EmailDraft {
+  id          Int       @id @default(autoincrement())
+  jobId       Int
+  profileId   Int       @default(1)
+  recipient   String    @default("")
+  subject     String
+  body        String
+  approvedAt  DateTime?
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now())
+  job         Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  profile     UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model Application {
+  id          Int       @id @default(autoincrement())
+  jobId       Int
+  profileId   Int       @default(1)
+  status      String    @default("AWAITING_APPROVAL")
+  approvedAt  DateTime?
+  appliedAt   DateTime?
+  notes       String    @default("")
+  job         Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  profile     UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@unique([jobId, profileId])
+}
+
+model ApprovalRequest {
+  id          Int       @id @default(autoincrement())
+  profileId   Int
+  jobId       Int
+  tokenHash   String    @unique
+  status      String    @default("PENDING")
+  expiresAt   DateTime
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  profile     UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  job         Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  @@index([profileId, status])
+}
+
+model Notification {
+  id          Int       @id @default(autoincrement())
+  profileId   Int
+  type        String
+  title       String
+  message     String
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+  profile     UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@index([profileId, readAt])
+}
+
+model SavedJob {
+  id        Int         @id @default(autoincrement())
+  profileId Int
+  jobId     Int
+  createdAt DateTime    @default(now())
+  profile   UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  job       Job         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  @@unique([profileId, jobId])
+  @@index([profileId, createdAt])
+}
+
+model JobAlert {
+  id           Int         @id @default(autoincrement())
+  profileId    Int
+  title        String
+  query        String
+  location     String      @default("")
+  workMode     String      @default("")
+  minimumMatch Int         @default(60)
+  frequency    String      @default("DAILY")
+  enabled      Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  profile      UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@index([profileId, enabled])
+}
+
+model AIUsageLog {
+  id            Int      @id @default(autoincrement())
+  operation     String
+  model         String
+  promptTokens  Int
+  outputTokens  Int
+  estimatedCost Float
+  cacheKey      String
+  createdAt     DateTime @default(now())
+  @@index([createdAt])
+}
+
+model AppSettings {
+  id                   Int     @id @default(1)
+  monthlyAiBudgetUsd   Float   @default(5)
+  maxOutputTokens      Int     @default(900)
+  aiEnabled            Boolean @default(true)
+  discoverySchedule    String  @default("0 */12 * * *")
+  activeProfileId      Int     @default(1)
+  maxJobAgeHours       Int     @default(72)
+  autoAnalyze          Boolean @default(true)
+  autoRequestApproval  Boolean @default(true)
+}
